@@ -121,7 +121,7 @@ button.h{min-height:0;border-radius:0;width:100%;font-size:15px}
 .free .fc{display:flex;flex-wrap:wrap;gap:6px}
 .free button{min-height:36px;padding:0 10px;background:var(--panel);border:1px solid var(--line);font-size:14px}
 .free button small{color:var(--mute);margin-left:4px;font-weight:400}
-.free button.ih{border-color:var(--gabd)}
+.free button.ih{border:2px solid var(--acc);background:var(--accbg);color:var(--ink);font-weight:700}
 #stpDlg{width:min(980px,calc(100vw - 24px))}
 .stp{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
 .stp th,.stp td{border:1px solid var(--line);padding:5px 6px;vertical-align:top;text-align:left}
@@ -268,6 +268,13 @@ html.tv{overflow:hidden}
 .tv .tools,.tv .nav,.tv .daytabs,.tv .foot,.tv #msg{display:none!important}
 .tv main{padding:8px 12px}
 .tv .grid{gap:var(--g,1px)}
+/* TV: Einträge nebeneinander statt untereinander, damit die Zeilen niedrig bleiben und die Schrift größer werden kann */
+.tv .c{min-height:0;padding:4px 6px;flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:3px 16px}
+.tv .e{width:auto;padding:2px 4px;font-size:15px}
+.tv .e .nt{flex-basis:auto}
+.tv .n{font-size:18px}
+.tv .n.so,.tv .n.kl{font-size:12px}
+.tv .c.kl{gap:4px 8px}
 .tv .wn{margin-top:8px;padding:6px 12px}.tv .wn h2{display:inline;font-size:15px;margin-right:10px}.tv .wn p{display:inline}
 .tv .wn.empty{display:none}
 #tvInfo{font-size:18px;color:var(--bandsub);text-align:right}
@@ -713,7 +720,7 @@ function renderFree(){
  $('freeCodes').innerHTML=(f?f.map(x=>x.k):[...all].sort()).map(c=>`<option value="${esc(c)}">`).join('');
  if(!f){box.hidden=true;return}
  box.hidden=false;
- box.innerHTML=f.length?`<p>Frei in der ${cur.hour}. Stunde laut Stundenplan (antippen zum Eintragen). Blau umrandet: Unterricht davor und danach. Zahl: Vertretungen diese Woche.</p><div class="fc">`+
+ box.innerHTML=f.length?`<p>Frei in der ${cur.hour}. Stunde laut Stundenplan (antippen zum Eintragen). Farbig hervorgehoben: hat Unterricht davor und danach, ist also im Haus. Zahl: Vertretungen diese Woche.</p><div class="fc">`+
   f.map(x=>`<button type="button" class="${x.ih?'ih':''}" data-free="${esc(x.k)}">${esc(x.k)}<small>${x.n}</small></button>`).join('')+'</div>'
   :'<p>Laut Stundenplan ist in dieser Stunde niemand frei.</p>';
 }
@@ -857,7 +864,7 @@ $('setFrm').onsubmit=async ev=>{
 function tvWeek(){const t=new Date();const wd=t.getDay();return iso(monday(wd===0||wd===6?addDays(t,2):t))}
 function fitTV(){
  const b=document.body;
- if(!tv)$('tvExit').style.zoom='';
+ if(!tv){$('tvExit').style.zoom='';$('tvExit').style.transform=''}
  if(!tv&&b.classList.contains('hm')){
   /* Handy: so weit verkleinern (höchstens auf 75 %), dass alles ohne Scrollen sichtbar ist */
   let z=1;const sz=()=>{b.style.zoom=z===1?'':z};sz();
@@ -865,11 +872,13 @@ function fitTV(){
   while(z>0.75&&de.scrollHeight>H+1){z=Math.round((z-0.05)*100)/100;sz()}
   return;
  }
+ b.style.transform='';b.style.width='';b.style.transformOrigin='';
  if(!tv){b.style.zoom='';return}
- let z=3;const sz=()=>{b.style.zoom=z;b.style.setProperty('--g',Math.max(1,Math.ceil(1/z))+'px');$('tvExit').style.zoom=z<1?1/z:''};sz();
- const H=window.innerHeight,de=document.documentElement;
- const mn=$('main');
- while(z>0.3&&(de.scrollHeight>H+1||de.scrollWidth>window.innerWidth+1||mn.scrollWidth>mn.clientWidth+1)){z=Math.round((z-0.05)*100)/100;sz()}
+ /* TV: mit transform skalieren statt zoom, weil das jeder Browser kann (auch ältere Firefox- und TV-Browser) */
+ b.style.zoom='';b.style.transformOrigin='0 0';
+ const W=window.innerWidth,H=window.innerHeight,mn=$('main');
+ let z=4;const sz=()=>{b.style.width=(W/z)+'px';b.style.transform='scale('+z+')';b.style.setProperty('--g',Math.max(1,Math.ceil(1/z))+'px');$('tvExit').style.transform=z<1?'scale('+(1/z)+')':'';$('tvExit').style.transformOrigin='100% 0'};sz();
+ while(z>0.3&&(b.scrollHeight*z>H+1||mn.scrollWidth>mn.clientWidth+1)){z=Math.round((z-0.05)*100)/100;sz()}
 }
 function tick(){
  if(!tv)return;
